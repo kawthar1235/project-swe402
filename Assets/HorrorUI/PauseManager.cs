@@ -2,13 +2,9 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
-
 public class PauseManager : MonoBehaviour
 {
-    [Header("UI")]
+    [Header("UI Panels")]
     public GameObject pausePanel;
     public GameObject settingsPanel;
     public GameObject pauseButton;
@@ -16,35 +12,14 @@ public class PauseManager : MonoBehaviour
     [Header("Player")]
     public MonoBehaviour[] playerScripts;
 
-    [Header("Main Menu Scene")]
-#if UNITY_EDITOR
-    public SceneAsset mainMenuScene;
-#endif
+    [Header("Scenes")]
+    public string mainMenuScene = "MainMenu";
 
-    [SerializeField, HideInInspector]
-    private string mainMenuScenePath;
-
-    private bool isPaused;
-    private bool[] previousStates;
-    private CursorLockMode previousCursorLock;
-    private bool previousCursorVisible;
-
-#if UNITY_EDITOR
-    void OnValidate()
-    {
-        mainMenuScenePath = mainMenuScene != null
-            ? AssetDatabase.GetAssetPath(mainMenuScene)
-            : "";
-    }
-#endif
+    private bool isPaused = false;
 
     void Start()
     {
-        Time.timeScale = 1f;
-        isPaused = false;
-
         pausePanel.SetActive(false);
-        pauseButton.SetActive(true);
 
         if (settingsPanel != null)
             settingsPanel.SetActive(false);
@@ -56,7 +31,7 @@ public class PauseManager : MonoBehaviour
         {
             if (isPaused)
                 ResumeGame();
-            else
+            else if (Time.timeScale > 0f)
                 PauseGame();
         }
     }
@@ -68,24 +43,16 @@ public class PauseManager : MonoBehaviour
 
         isPaused = true;
 
-        previousCursorLock = Cursor.lockState;
-        previousCursorVisible = Cursor.visible;
-
-        previousStates = new bool[playerScripts.Length];
-
-        for (int i = 0; i < playerScripts.Length; i++)
-        {
-            if (playerScripts[i] != null)
-            {
-                previousStates[i] = playerScripts[i].enabled;
-                playerScripts[i].enabled = false;
-            }
-        }
-
         pausePanel.SetActive(true);
         pauseButton.SetActive(false);
 
         Time.timeScale = 0f;
+
+        foreach (MonoBehaviour script in playerScripts)
+        {
+            if (script != null)
+                script.enabled = false;
+        }
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -105,20 +72,19 @@ public class PauseManager : MonoBehaviour
 
         Time.timeScale = 1f;
 
-        for (int i = 0; i < playerScripts.Length; i++)
+        foreach (MonoBehaviour script in playerScripts)
         {
-            if (playerScripts[i] != null)
-                playerScripts[i].enabled = previousStates[i];
+            if (script != null)
+                script.enabled = true;
         }
 
-        Cursor.lockState = previousCursorLock;
-        Cursor.visible = previousCursorVisible;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     public void OpenSettings()
     {
-        if (!isPaused || settingsPanel == null)
-            return;
+        if (settingsPanel == null) return;
 
         pausePanel.SetActive(false);
         settingsPanel.SetActive(true);
@@ -126,35 +92,17 @@ public class PauseManager : MonoBehaviour
 
     public void CloseSettings()
     {
-        if (!isPaused || settingsPanel == null)
-            return;
+        if (settingsPanel == null) return;
 
         settingsPanel.SetActive(false);
         pausePanel.SetActive(true);
     }
 
-    public void RestartGame()
-    {
-        Time.timeScale = 1f;
-
-        SceneManager.LoadScene(
-            SceneManager.GetActiveScene().buildIndex
-        );
-    }
-
     public void ReturnToMainMenu()
     {
-        if (string.IsNullOrEmpty(mainMenuScenePath))
-        {
-            Debug.LogError("Main Menu Scene is not assigned!");
-            return;
-        }
-
         Time.timeScale = 1f;
 
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
-        SceneManager.LoadScene(mainMenuScenePath);
+        SceneManager.LoadScene(mainMenuScene);
     }
 }
+
