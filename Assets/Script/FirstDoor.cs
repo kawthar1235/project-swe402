@@ -1,3 +1,4 @@
+
 using System.Collections;
 using UnityEngine;
 
@@ -111,6 +112,13 @@ public class FirstDoor : MonoBehaviour, IInteractable
 
         feedback?.Highlight(hovered, playerCamera);
 
+        // Show caption while looking at the locked door.
+        if (hovered && !unlocked && Time.timeScale > 0f)
+        {
+            CaptionUI.Instance?.ShowMessage(
+                GetMessage(), 0.15f);
+        }
+
         if (hovered && ChestPuzzleTools.Clicked())
             Interact();
     }
@@ -123,13 +131,13 @@ public class FirstDoor : MonoBehaviour, IInteractable
         if (unlocked)
         {
             return isOpen
-                ? "Click to close door"
-                : "Click to open door";
+                ? "Click to close the door."
+                : "Click to open the door.";
         }
 
         return KeyPickup.HeldKey != null
-            ? "Click to unlock door"
-            : "The door is locked";
+            ? "Use the key to unlock the door."
+            : "The door is locked. You need a key.";
     }
 
     public void Interact()
@@ -154,7 +162,12 @@ public class FirstDoor : MonoBehaviour, IInteractable
             KeyPickup key = KeyPickup.HeldKey;
 
             if (key == null || !key.IsHeld)
+            {
+                CaptionUI.Instance?.ShowMessage(
+                    "The door is locked. You need a key.", 3f);
+
                 return;
+            }
 
             if (!key.Consume())
                 return;

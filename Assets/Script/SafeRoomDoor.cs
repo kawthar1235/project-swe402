@@ -282,6 +282,8 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
 
         SetDoorOpen(false);
 
+        CaptionUI.Instance?.ShowMessage("The door is temporarily locked.", 5f);
+
         // Wait until both panels finish closing.
         while (currentAngle != 0f)
             yield return null;
@@ -307,6 +309,8 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
 
         // Automatic opening uses the same opening sound.
         SetDoorOpen(true);
+
+        CaptionUI.Instance?.ShowMessage("The door is unlocked. You can proceed.", 3f);
     }
 
     // Keep compatibility with existing GameManager calls.

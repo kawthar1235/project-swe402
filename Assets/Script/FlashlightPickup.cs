@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -5,9 +6,17 @@ using UnityEngine;
 public class FlashlightPickup : MonoBehaviour, IInteractable
 {
     public GameManager gameManager;
+    public InventoryUI inventoryUI;
     public Camera playerCamera;
     public Transform holdPoint;
 
+    [Header("TV Screen")]
+    public Renderer tvScreen;
+    public Material tvOnMaterial;
+
+    private bool tvActivated = false;
+
+    [Header("Pickup Settings")]
     public float pickupDistance = 3f;
     public float heldLength = 0.22f;
     public Vector3 heldRotation = Vector3.zero;
@@ -195,7 +204,36 @@ public class FlashlightPickup : MonoBehaviour, IInteractable
         if (gameManager != null)
             gameManager.hasFlashlight = true;
 
+        // Show flashlight in inventory.
+        if (inventoryUI != null)
+            inventoryUI.CollectFlashlight();
+
+        // Show pickup caption.
+        CaptionUI.Instance?.ShowMessage(
+            "Flashlight found!", 3f);
+
+        // Turn on the television.
+        ActivateTV();
+
         feedback?.PlaySound(pickupVolume);
+    }
+
+    private void ActivateTV()
+    {
+        if (tvActivated)
+            return;
+
+        if (tvScreen == null || tvOnMaterial == null)
+        {
+            Debug.LogWarning(
+                "Flashlight: assign TV Screen and TV On Material.",
+                this);
+            return;
+        }
+
+        tvScreen.sharedMaterial = tvOnMaterial;
+
+        tvActivated = true;
     }
 
     public void Drop()
@@ -227,14 +265,30 @@ public class FlashlightPickup : MonoBehaviour, IInteractable
 
         if (gameManager != null)
             gameManager.hasFlashlight = false;
+
+        // Remove flashlight from inventory.
+        if (inventoryUI != null)
+            inventoryUI.RemoveItem(
+                inventoryUI.flashlightSprite);
+
+        // Show drop caption.
+        CaptionUI.Instance?.ShowMessage(
+            "Flashlight dropped.", 2f);
     }
 
     private void OnDisable()
     {
         feedback?.Highlight(false, playerCamera);
 
-        if (held && gameManager != null)
-            gameManager.hasFlashlight = false;
+        if (held)
+        {
+            if (gameManager != null)
+                gameManager.hasFlashlight = false;
+
+            if (inventoryUI != null)
+                inventoryUI.RemoveItem(
+                    inventoryUI.flashlightSprite);
+        }
 
         held = false;
     }

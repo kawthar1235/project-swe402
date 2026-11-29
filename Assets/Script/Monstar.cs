@@ -8,6 +8,9 @@ public class Monster : MonoBehaviour
     public GameManager gameManager;
     public Transform corridorRestartPoint;
 
+    [Header("UI Feedback")]
+    public GameFeedbackUI feedbackUI;
+
     [Header("Flashlight")]
     public Light flashlightLight;
     public float exposureSeconds = 0.25f;
@@ -248,6 +251,9 @@ public class Monster : MonoBehaviour
                 corridorRestartPoint.rotation
             );
         }
+
+        if (feedbackUI != null)
+            feedbackUI.ShowCaught();
     }
 
     public void DefeatMonster()
@@ -320,15 +326,10 @@ public class Monster : MonoBehaviour
             Mathf.Max(0f, victoryDelayAfterHiding)
         );
 
+        if (feedbackUI != null)
+            feedbackUI.ShowEnding();
+
         gameObject.SetActive(false);
-
-        // if (gameManager != null)
-        //     gameManager.WinGame();
-        yield return new WaitForSecondsRealtime(
-    Mathf.Max(0f, victoryDelayAfterHiding)
-);
-
-gameObject.SetActive(false);
     }
 
     private void PlayDeathSound(Vector3 position)

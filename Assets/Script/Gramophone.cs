@@ -409,6 +409,9 @@ public class Gramophone : MonoBehaviour, IInteractable
             emptySpeaker.clip = reverse ? emptyReverse : emptyNormal;
             emptySpeaker.volume = volume * emptyMusicVolume;
             emptySpeaker.Play();
+
+            CaptionUI.Instance?.ShowMessage(
+                "The gramophone is empty. Find the missing record.", 3f);
         }
     }
 

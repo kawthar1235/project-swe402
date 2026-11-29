@@ -7,6 +7,7 @@ using UnityEngine.Rendering;
 public class PickUpRecord : MonoBehaviour, IInteractable
 {
     public GameManager gameManager;
+    public InventoryUI inventoryUI;
     public Camera playerCamera;
     public Transform holdPoint;
 
@@ -189,6 +190,11 @@ public class PickUpRecord : MonoBehaviour, IInteractable
         if (gameManager != null)
             gameManager.hasRecord = true;
 
+        if (inventoryUI != null)
+            inventoryUI.CollectCD();
+
+        CaptionUI.Instance?.ShowMessage("Record found!", 3f);
+
         feedback?.PlayPickup(pickupVolume);
     }
 
@@ -218,6 +224,11 @@ public class PickUpRecord : MonoBehaviour, IInteractable
 
         if (gameManager != null)
             gameManager.hasRecord = false;
+
+        if (inventoryUI != null)
+            inventoryUI.UseCD();
+
+        CaptionUI.Instance?.ShowMessage("Record dropped.", 2f);
     }
 
     public void ReleaseFromPainting()
@@ -289,6 +300,11 @@ public class PickUpRecord : MonoBehaviour, IInteractable
 
         if (gameManager != null)
             gameManager.hasRecord = false;
+
+        if (inventoryUI != null)
+            inventoryUI.UseCD();
+
+        CaptionUI.Instance?.ShowMessage("Record inserted successfully.", 3f);
     }
 
     private void OnDisable()
@@ -301,6 +317,9 @@ public class PickUpRecord : MonoBehaviour, IInteractable
 
             if (gameManager != null)
                 gameManager.hasRecord = false;
+
+            if (inventoryUI != null)
+                inventoryUI.UseCD();
         }
     }
 

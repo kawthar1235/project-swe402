@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: button
+      name: cap
       rect:
         serializedVersion: 2
-        x: 18
-        y: 770
-        width: 353
-        height: 71
+        x: 392
+        y: 373
+        width: 397
+        height: 102
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -150,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      button: 4179876031536635284
+      cap: 4179876031536635284
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
