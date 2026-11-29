@@ -6,6 +6,7 @@ using UnityEngine.Rendering;
 public class KeyPickup : MonoBehaviour, IInteractable
 {
     public GameManager gameManager;
+    public InventoryUI inventoryUI;
     public Camera playerCamera;
     public Transform holdPoint;
 
@@ -180,6 +181,11 @@ public class KeyPickup : MonoBehaviour, IInteractable
         if (gameManager != null)
             gameManager.hasKey = true;
 
+        if (inventoryUI != null)
+            inventoryUI.CollectKey();
+
+        CaptionUI.Instance?.ShowMessage("Key found!", 3f);
+
         feedback?.PlaySound(pickupVolume);
     }
 
@@ -209,6 +215,7 @@ public class KeyPickup : MonoBehaviour, IInteractable
         body.WakeUp();
 
         ClearHeld();
+        CaptionUI.Instance?.ShowMessage("Key dropped.", 2f);
     }
 
     public bool Consume()
@@ -221,6 +228,7 @@ public class KeyPickup : MonoBehaviour, IInteractable
         feedback?.Highlight(false, playerCamera);
 
         ClearHeld();
+        CaptionUI.Instance?.ShowMessage("The door is now unlocked.", 3f);
         gameObject.SetActive(false);
 
         return true;
@@ -235,6 +243,9 @@ public class KeyPickup : MonoBehaviour, IInteractable
 
         if (gameManager != null)
             gameManager.hasKey = false;
+
+        if (inventoryUI != null)
+            inventoryUI.UseKey();
     }
 
     private void OnDisable()
