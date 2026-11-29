@@ -349,10 +349,14 @@ public class TVInteraction : MonoBehaviour, IInteractable
     }
 
     public string GetMessage()
-    {
-        // The outline replaces the interaction message.
+{
+    if (!ready)
         return "";
-    }
+
+    return isOn
+        ? "Click or press E to turn off TV"
+        : "Click or press E to turn on TV";
+}
 
     public void Interact()
     {

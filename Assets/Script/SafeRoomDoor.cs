@@ -1,6 +1,6 @@
 using System.Collections;
 using UnityEngine;
-
+using UnityEngine.AI;
 public class SafeRoomDoor : MonoBehaviour, IInteractable
 {
     [Header("Camera")]
@@ -45,6 +45,8 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
     public float noiseStrength = 0.045f;
 
     private bool isOpen;
+    //i add this to test
+    public bool IsOpen => isOpen;
     private bool locked;
     private bool timerStarted;
     private bool lockdownRunning;
@@ -77,6 +79,10 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
         leftHinge != null &&
         rightHinge != null;
 
+    public Collider[] doorColliders;
+
+    [Header("Navigation")]
+    public NavMeshObstacle doorObstacle;
     private void Start()
     {
         Initialize();
@@ -217,23 +223,33 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
     }
 
     private void SetDoorOpen(bool open)
+{
+    if (isOpen == open)
+        return;
+
+    isOpen = open;
+
+if (doorObstacle != null)
+    doorObstacle.enabled = !open;
+
+// Closed door blocks the player and monster.
+foreach (Collider col in doorColliders)
     {
-        if (isOpen == open)
-            return;
-
-        isOpen = open;
-
-        if (open)
-        {
-            closingSoundPending = false;
-            PlayDoorSound(true);
-        }
-        else
-        {
-            // Play the closing impact when the panels reach the frame.
-            closingSoundPending = currentAngle != 0f;
-        }
+        if (col != null)
+            col.enabled = !open;
     }
+
+    if (open)
+    {
+        closingSoundPending = false;
+        PlayDoorSound(true);
+    }
+    else
+    {
+        // Play the closing impact when the panels reach the frame.
+        closingSoundPending = currentAngle != 0f;
+    }
+}
 
     public string GetMessage()
     {

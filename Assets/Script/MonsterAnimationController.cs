@@ -6,7 +6,10 @@ public class MonsterAnimationController : MonoBehaviour
 
     void Awake()
     {
-        animator = GetComponent<Animator>();
+        //animator = GetComponent<Animator>();
+        
+    animator = GetComponentInChildren<Animator>();
+
     }
 
     public void WakeUp()
