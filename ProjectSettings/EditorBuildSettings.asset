@@ -17,5 +17,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/ZNS3D/Vintage Living Room Game Pack/Demo/Demo_Scene.unity
     guid: 595372e64ca8f5549b8da2dd680770f3
+  - enabled: 1
+    path: Assets/Scenes/ZNS3D/Vintage Living Room Game Pack/Demo/Demo_Scene_MERGED_BOTH.unity
+    guid: a1a3d891aa3d349dfb3558b0a0781446
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

@@ -1512,8 +1512,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7f40699fc64d4b79822ea9fea538c41, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuManager
-  gameplayScene: {fileID: 102900000, guid: 595372e64ca8f5549b8da2dd680770f3, type: 3}
-  gameplayScenePath: Assets/Scenes/ZNS3D/Vintage Living Room Game Pack/Demo/Demo_Scene.unity
+  gameplayScene: {fileID: 102900000, guid: a1a3d891aa3d349dfb3558b0a0781446, type: 3}
+  gameplayScenePath: Assets/Scenes/ZNS3D/Vintage Living Room Game Pack/Demo/Demo_Scene_MERGED_BOTH.unity
   mainMenuContent: {fileID: 85305802}
   settingsPanel: {fileID: 1900524749}
 --- !u!1 &1900524749 stripped
