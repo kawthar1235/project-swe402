@@ -6,7 +6,7 @@
 **Genre:** Psychological Horror / Escape Room  
 **Course:** SWE 402 — Game Design and Development  
 **Team:** Forkan, Zahraa, and Kawthar  
-**Unity:** Unity 6.5 (6000.5.9f1), URP, Windows  
+**Unity:** Unity 6.5 (6000.5.9f1), URP, Windows, macOS, WebGL 
 **Repository:** [project-swe402](https://github.com/kawthar1235/project-swe402)
 
 ## 1. Final build summary
@@ -17,8 +17,7 @@ The intended final flow is: start menu → straighten painting → collect recor
 
 ### Release candidate
 
-- **Final build / Unity Play link:** **[add final link]**
-- **Fallback video:** **[add final video link]**
+- **Final build / Unity Play link:** [Buried Outside on Unity Play](https://play.unity.com/en/games/b7aa0e26-006a-4a10-9b81-0a60575f2247/buried-outside)- **Fallback video:** **[add final video link]**
 - **Final tag/release:** **[add tag or release link]**
 - **Tested version:** Unity 6.5 (6000.5.9f1), URP, Windows
 
@@ -148,20 +147,67 @@ The Phase 2 first-pass menu, prompts, keypad feedback, playback controls, and co
 
 ## 8. Performance and optimization report
 
-Phase 2 did not include a standalone build, performance measurements, or profiling evidence. Phase 3 must add real evidence:
+### Test setup
 
-| Required evidence | Final value |
+| Required evidence | Result |
 |---|---|
-| Test hardware/OS | **[CPU, GPU, RAM, Windows version]** |
-| Resolution/quality | **[add values]** |
-| Target FPS | **[add target]** |
-| Average/minimum FPS | **[add measured values]** |
-| CPU/GPU bottleneck | **[Unity Profiler screenshot/result]** |
-| Memory usage | **[Memory Profiler screenshot/result]** |
-| Build size/load time | **[add measurements]** |
-| Before/after comparison | **[add screenshots/metrics]** |
+| Test hardware/OS | MacBook Pro 14-inch, Apple M5 chip, 24 GB RAM, macOS Golden Gate 27.2.1 |
+| Build platform | WebGL / Web – Desktop |
+| Resolution/quality | Full HD (1920×1080) Game View; WebGL browser testing |
+| Target FPS | 60 FPS |
+| Target frame time | 16.667 ms |
+| Observed Game View FPS | 528.2 FPS |
+| Global frame time | 1.9 ms |
+| GPU frame time | 1.6 ms |
+| Normal selected CPU frame time | 2.656 ms |
+| Worst selected CPU frame time | 14.643 ms |
+| Worst selected GPU time | 5.781 ms |
+| Scripts in worst frame | 0.405 ms |
+| Rendering in worst frame | 0.125 ms |
+| GC allocation | 42.0 KB in the worst selected frame |
+| GC collection time | 0.000 ms |
+| Rendering statistics | 145 SetPass calls, 4,331 draw calls, 4.3 million triangles |
+| Memory statistics | 3,338.9 MB total allocated memory; 497.1 MB graphics memory; 251.0 MB texture memory |
+| Build configuration | Development Build used for profiling |
+| Build size | 180.8 MB |
+| Unity Play load time | Approximately 1 minute 37 seconds |
+| Average/minimum FPS | Not separately measured |
 
-Use CPU Usage, Rendering/GPU, Memory, and Game view screenshots. Explain the bottleneck, fix, and measured result. Shadow-atlas warnings should be investigated through profiling rather than claimed as a measured bottleneck.
+### CPU and GPU profiling
+The normal and worst selected frames remained below the 16.667 ms frame-time budget required for 60 FPS. The highest CPU frame time was 14.643 ms, which was close to but still below the target budget.
+
+In the highest selected frame, Scripts used 0.405 ms and Rendering used 0.125 ms. The largest marker was File.Read at 9.548 ms, together with EditorLoop and RenderLoop activity. This indicates temporary loading/editor overhead rather than a continuous gameplay scripting or physics bottleneck.
+
+### Memory and rendering statistics
+
+The Unity Editor Profiler recorded approximately 4.19 GB of total used Editor memory, 17.0 MB of texture memory, approximately 0.61 GB of mesh memory, and approximately 37.5 MB of audio memory.
+
+The selected rendering statistics showed 27 batches, approximately 38.99K SetPass calls, and approximately 46.39K triangles. These values were recorded during Editor Play Mode and should not be interpreted as exact memory usage for the published Unity Play build.
+
+### Garbage collection
+
+The normal selected frame allocated 1.4 KB. The highest selected frame recorded 396 allocations totaling 42.0 KB. However, the GC collection time was 0.000 ms in the selected frame.
+
+### Bottleneck analysis and fixes
+
+No continuous CPU or GPU bottleneck was visible in the selected gameplay frames. The highest spike was mainly associated with temporary File.Read, EditorLoop, and RenderLoop activity.
+
+The Phase 3 stability and optimization work included:
+
+- thinning the player Capsule Collider;
+- removing unreachable invisible collision plates;
+- reshaping the navigation collider;
+- adding NavMesh Obstacles;
+- enlarging the TV Box Collider;
+- correcting the monster navigation route;
+- correcting the audio slider;
+- improving door, monster, TV, footsteps, win, and capture audio; and
+- testing the final scene through the main puzzle and monster areas.
+
+### Before/after comparison
+
+A numerical Phase 2 performance baseline was not recorded, so a numerical before/after comparison cannot be claimed. The Phase 3 comparison is therefore based on the documented technical fixes and the final Profiler measurements.
+
 
 ## 9. Bug triage and stability log
 
