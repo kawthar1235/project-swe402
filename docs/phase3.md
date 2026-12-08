@@ -146,6 +146,7 @@ The Phase 2 first-pass menu, prompts, keypad feedback, playback controls, and co
 - TV clue and flashlight objective presentation.
 
 ## 8. Performance and optimization report
+A WebGL Development Build was used for profiling. The published Unity Play link is provided as the final playable build.
 
 ### Test setup
 
