@@ -18,7 +18,8 @@ The intended final flow is: start menu → straighten painting → collect recor
 ### Release candidate
 
 - **Final build / Unity Play link:** [Buried Outside on Unity Play](https://play.unity.com/en/games/b7aa0e26-006a-4a10-9b81-0a60575f2247/buried-outside)- **Fallback video:** **[add final video link]**
-- **Final tag/release:** **[add tag or release link]**
+- **Fallback video:** [Watch the gameplay demonstration](https://youtu.be/lntQz96Jwy8)
+- **Trailer:** [Watch the official trailer](https://youtu.be/2eLZmbkQThA)
 - **Tested version:** Unity 6.5 (6000.5.9f1), URP, Windows
 
 ### Controls
@@ -249,6 +250,15 @@ A numerical Phase 2 performance baseline was not recorded, so a numerical before
 The final branch must contain `docs/phase3/final_report.md`, the final scene/assets, a complete README, controls/build instructions, no merge-conflict markers, no unnecessary recovery scenes, final build/video links, a versioned tag/release, documented issues, and profiling/visual evidence.
 
 ## 11. Competency evidence map
+### Final gameplay appearance<img width="1280" height="831" alt="### Final gameplay appearance" src="https://github.com/user-attachments/assets/559a68f7-fa7e-4270-99ae-c5abe628f1dd" />
+
+### Camera setup <img width="1280" height="674" alt="### Camera setup" src="https://github.com/user-attachments/assets/b28ea7e1-fa3a-4081-bf01-63bb6d2f29f7" />
+
+### Lighting setup <img width="1151" height="1280" alt="### Lighting setup" src="https://github.com/user-attachments/assets/f5429e40-56ee-4a3a-bab8-6e1138c9050a" />
+
+### Post-processing configuration <img width="1258" height="1280" alt="### Post-processing configuration" src="https://github.com/user-attachments/assets/671e1420-aa2d-4581-93b8-d357de470b19" />
+
+
 
 | Competency | Phase 3 evidence |
 |---|---|
