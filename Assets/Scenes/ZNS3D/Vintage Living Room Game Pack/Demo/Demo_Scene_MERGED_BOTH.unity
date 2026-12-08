@@ -1548,7 +1548,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656bu
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -2730,7 +2730,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656bu
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -3383,13 +3383,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 294165332}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
   m_LocalPosition: {x: 0.07, y: 0.0002056956, z: 5.74}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!1 &298221976 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2619997981936644809, guid: dbbe5fa85d4d5e642bcdefc9738dffd0, type: 3}
@@ -5838,7 +5838,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656bu
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -6194,6 +6194,17 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: -0.34, y: 0.54, z: 0}
   m_TimeToStationary: 0.5
+--- !u!114 &553426746 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 983238301412504503, guid: f370d195d651f4981888ca420eda8329, type: 3}
+  m_PrefabInstance: {fileID: 2095449102474921136}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 553426736}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b69a78fa3319469bb67d07421a75741, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FirstDoor
 --- !u!1 &555552275 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 632da75a69f53f149b4e9f041ce4fc57, type: 3}
@@ -9620,7 +9631,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -2.999878, y: -238}
+  m_AnchoredPosition: {x: -3, y: -238}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &833085729
@@ -11371,7 +11382,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656bu
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -11578,7 +11589,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656bu
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -13581,7 +13592,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 0
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.9764151, g: 0.54808205, b: 0.54808205, a: 1}
   m_Intensity: 4
   m_Range: 10
   m_SpotAngle: 99.21333
@@ -14665,7 +14676,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656bu
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -15493,6 +15504,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6054127365283813200, guid: 3fd2489dcb6a5d84a9e879c1da338933, type: 3}
   m_PrefabInstance: {fileID: 1339814763}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1348794729
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1348794730}
+  m_Layer: 0
+  m_Name: Start Wait Point-monstar
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1348794730
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1348794729}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -2.343, y: 0.349, z: 10.461}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1349985173 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 361025590074534216, guid: 90beaa833f919e945bf8cb58355a1dff, type: 3}
@@ -15578,8 +15620,8 @@ Light:
   m_Type: 0
   m_Color: {r: 0.854902, g: 0.6470588, b: 0.1254902, a: 1}
   m_Intensity: 7
-  m_Range: 14
-  m_SpotAngle: 13.727277
+  m_Range: 13.16733
+  m_SpotAngle: 34.84211
   m_InnerSpotAngle: 5.529354
   m_CookieSize2D: {x: 10, y: 10}
   m_Shadows:
@@ -17881,7 +17923,7 @@ MonoBehaviour:
   videoScreen: {fileID: 1487029945}
   screenImage: {fileID: 2800000, guid: 12fc87d37fc615c42a68309e73b2abf0, type: 3}
   tvSound: {fileID: 0}
-  volume: 0.4
+  volume: 0.181
   noiseStrength: 0.07
   glowIntensity: 2
   interactionDistance: 3
@@ -19366,7 +19408,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8445579169363423343, guid: 17cdd21ce91eb49edb4eda92ed3a9e66, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -12.999756
+      value: -12.999878
       objectReference: {fileID: 0}
     - target: {fileID: 8445579169363423343, guid: 17cdd21ce91eb49edb4eda92ed3a9e66, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -21287,7 +21329,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1725105916
 Transform:
   m_ObjectHideFlags: 0
@@ -24157,7 +24199,7 @@ MonoBehaviour:
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656bu
+  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
@@ -24234,7 +24276,7 @@ MonoBehaviour:
   firstRoomSound: {fileID: 8300000, guid: fd29113dd3835dd489803cb78e80cf68, type: 3}
   corridorSound: {fileID: 8300000, guid: 436824ed994bf8243afbc592ead97407, type: 3}
   tvRoomSound: {fileID: 8300000, guid: de9fcf9a2b823fe45804a491941203bd, type: 3}
-  firstRoomVolume: 0.18
+  firstRoomVolume: 0.136
   corridorVolume: 0.18
   tvRoomVolume: 0.2
   masterVolume: 1
@@ -25255,12 +25297,15 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   useOcclusion: 1
+  useBackgroundCloudOcclusion: 0
   environmentOcclusion: 0
+  useWaterOcclusion: 0
   occlusionRadius: 0.1
   sampleCount: 32
   occlusionOffset: 0.05
   scale: 1
   allowOffScreen: 0
+  volumetricCloudOcclusion: 0
   occlusionRemapCurve:
     <length>k__BackingField: 2
     m_Loop: 0
@@ -26179,11 +26224,14 @@ MonoBehaviour:
   - {fileID: 726330127}
   - {fileID: 1218604448}
   - {fileID: 1690727429}
-  speed: 2.23
+  speed: 1.9
   acceleration: 9.84
   stopDistance: 1.5
   repathInterval: 0.5
   patrolWaitTime: 1
+  startWaitPoint: {fileID: 1348794730}
+  startPointWaitSeconds: 4
+  startPointRadius: 0.6
   modelTurnOffset: 180
 --- !u!114 &2105806775
 MonoBehaviour:
@@ -26200,6 +26248,13 @@ MonoBehaviour:
   gameManager: {fileID: 1061436666}
   corridorRestartPoint: {fileID: 294165333}
   feedbackUI: {fileID: 37132831}
+  catchSound: {fileID: 0}
+  catchVolume: 0.4
+  catchCooldown: 2
+  bloodDuration: 1.8
+  bloodStrength: 0.8
+  winSound: {fileID: 8300000, guid: 8db1622c639c9b84782339c176686a1f, type: 3}
+  winVolume: 0.4
   flashlightLight: {fileID: 1352498733}
   exposureSeconds: 0.25
   defeatDistance: 12
@@ -26214,8 +26269,8 @@ MonoBehaviour:
   victoryDelayAfterHiding: 1.6
   smokeColor: {r: 0.06, g: 0.055, b: 0.05, a: 0.28}
   smokeParticleCount: 152
-  smokeMinimumLifetime: 2.5
-  smokeMaximumLifetime: 4.5
+  smokeMinimumLifetime: 3
+  smokeMaximumLifetime: 5
 --- !u!4 &2105806776
 Transform:
   m_ObjectHideFlags: 0
@@ -26225,7 +26280,7 @@ Transform:
   m_GameObject: {fileID: 2105806773}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.32, y: 1.17, z: 9.31477}
+  m_LocalPosition: {x: -2.32, y: 1.17, z: 11.074}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -26294,15 +26349,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9dc83db7c160bd540a860390e75944b5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterChaseSound
+  startDoor: {fileID: 553426746}
   monsterSound: {fileID: 8300000, guid: b952d4457c1a1d34aaea43ba901c5cf4, type: 3}
   startSeconds: 33
   endSeconds: 230
   loopSegment: 1
   volume: 0.42
   minimumDistance: 1
-  maximumDistance: 8
-  playerCamera: {fileID: 735583293}
-  playerRoot: {fileID: 263841169}
+  maximumDistance: 11
+  playerCamera: {fileID: 0}
+  playerRoot: {fileID: 0}
+  soundPoint: {fileID: 0}
   obstructionLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -26907,6 +26964,14 @@ PrefabInstance:
       value: 0.001
       objectReference: {fileID: 0}
     - target: {fileID: 983238301412504503, guid: f370d195d651f4981888ca420eda8329, type: 3}
+      propertyPath: openSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 70fa6d986a820d04daa6d3ea07bdf4f0, type: 3}
+    - target: {fileID: 983238301412504503, guid: f370d195d651f4981888ca420eda8329, type: 3}
+      propertyPath: closeSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 70fa6d986a820d04daa6d3ea07bdf4f0, type: 3}
+    - target: {fileID: 983238301412504503, guid: f370d195d651f4981888ca420eda8329, type: 3}
       propertyPath: gameManager
       value: 
       objectReference: {fileID: 1061436666}
@@ -27006,6 +27071,14 @@ PrefabInstance:
       propertyPath: playerCamera
       value: 
       objectReference: {fileID: 735583293}
+    - target: {fileID: 7097296941985547306, guid: f370d195d651f4981888ca420eda8329, type: 3}
+      propertyPath: doorOpenSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 70fa6d986a820d04daa6d3ea07bdf4f0, type: 3}
+    - target: {fileID: 7097296941985547306, guid: f370d195d651f4981888ca420eda8329, type: 3}
+      propertyPath: doorCloseSound
+      value: 
+      objectReference: {fileID: 8300000, guid: 70fa6d986a820d04daa6d3ea07bdf4f0, type: 3}
     - target: {fileID: 7097296941985547306, guid: f370d195d651f4981888ca420eda8329, type: 3}
       propertyPath: doorColliders.Array.size
       value: 2
@@ -27309,7 +27382,7 @@ MonoBehaviour:
   playbackButton: {fileID: 0}
   buttonWorldSize: 0.06
   rotationSpeed: 150
-  emptyMusicVolume: 0.265
+  emptyMusicVolume: 0.52
 --- !u!114 &3315813323909784079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27345,7 +27418,7 @@ AudioSource:
   Priority: 128
   DopplerLevel: 1
   MinDistance: 1
-  MaxDistance: 5
+  MaxDistance: 2.5
   Pan2D: 0
   rolloffMode: 0
   BypassEffects: 0
@@ -27830,3 +27903,4 @@ SceneRoots:
   - {fileID: 80390344}
   - {fileID: 343674182}
   - {fileID: 1335967740}
+  - {fileID: 1348794730}

@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
+
 public class SafeRoomDoor : MonoBehaviour, IInteractable
 {
     [Header("Camera")]
@@ -22,17 +23,22 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
     [Header("Lockdown")]
     public float lockSeconds = 30f;
 
-    [Header("Optional opening sound")]
+    [Header("Opening sound - assign the full recording")]
     public AudioClip doorOpenSound;
 
     [Range(0f, 1f)]
     public float openingVolume = 0.55f;
 
-    [Header("Optional closing sound")]
+    [Header("Closing sound - assign the full recording")]
     public AudioClip doorCloseSound;
 
     [Range(0f, 1f)]
     public float closingVolume = 0.55f;
+
+    [Header("Audio segments - seconds")]
+    public float openingStartSeconds = 1f;
+    public float openingEndSeconds = 5f;
+    public float closingStartSeconds = 14f;
 
     [Header("Sound distance")]
     public float soundDistance = 10f;
@@ -44,9 +50,14 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
     [Range(0f, 0.15f)]
     public float noiseStrength = 0.045f;
 
-    private bool isOpen;
-    //i add this to test
     public bool IsOpen => isOpen;
+
+    public Collider[] doorColliders;
+
+    [Header("Navigation")]
+    public NavMeshObstacle doorObstacle;
+
+    private bool isOpen;
     private bool locked;
     private bool timerStarted;
     private bool lockdownRunning;
@@ -79,10 +90,6 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
         leftHinge != null &&
         rightHinge != null;
 
-    public Collider[] doorColliders;
-
-    [Header("Navigation")]
-    public NavMeshObstacle doorObstacle;
     private void Start()
     {
         Initialize();
@@ -96,8 +103,7 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
         if (!Ready)
         {
             Debug.LogWarning(
-                "Assign both doors and both hinges.",
-                this);
+                "Assign both doors and both hinges.", this);
             return false;
         }
 
@@ -105,7 +111,7 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
             ChestPuzzleTools.ResolveCamera(playerCamera);
 
         foreach (Animator oldAnimator in
-            GetComponentsInChildren<Animator>(true))
+                 GetComponentsInChildren<Animator>(true))
         {
             oldAnimator.enabled = false;
         }
@@ -124,6 +130,7 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
         speaker.maxDistance = Mathf.Max(soundDistance, 1.1f);
         speaker.rolloffMode = AudioRolloffMode.Linear;
         speaker.dopplerLevel = 0f;
+        speaker.pitch = 1f;
 
         leftFeedback =
             new KeyFlashPickupFeedback(leftDoor, true);
@@ -157,9 +164,9 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
         bool hovered = false;
 
         if (ChestPuzzleTools.Raycast(
-            playerCamera,
-            interactionDistance,
-            out RaycastHit hit))
+                playerCamera,
+                interactionDistance,
+                out RaycastHit hit))
         {
             hovered =
                 hit.collider.GetComponentInParent<SafeRoomDoor>()
@@ -223,33 +230,34 @@ public class SafeRoomDoor : MonoBehaviour, IInteractable
     }
 
     private void SetDoorOpen(bool open)
-{
-    if (isOpen == open)
-        return;
-
-    isOpen = open;
-
-if (doorObstacle != null)
-    doorObstacle.enabled = !open;
-
-// Closed door blocks the player and monster.
-foreach (Collider col in doorColliders)
     {
-        if (col != null)
-            col.enabled = !open;
-    }
+        if (isOpen == open)
+            return;
 
-    if (open)
-    {
-        closingSoundPending = false;
-        PlayDoorSound(true);
+        isOpen = open;
+
+        if (doorObstacle != null)
+            doorObstacle.enabled = !open;
+
+        if (doorColliders != null)
+        {
+            foreach (Collider col in doorColliders)
+            {
+                if (col != null)
+                    col.enabled = !open;
+            }
+        }
+
+        if (open)
+        {
+            closingSoundPending = false;
+            PlayDoorSound(true);
+        }
+        else
+        {
+            closingSoundPending = currentAngle != 0f;
+        }
     }
-    else
-    {
-        // Play the closing impact when the panels reach the frame.
-        closingSoundPending = currentAngle != 0f;
-    }
-}
 
     public string GetMessage()
     {
@@ -298,9 +306,9 @@ foreach (Collider col in doorColliders)
 
         SetDoorOpen(false);
 
-        CaptionUI.Instance?.ShowMessage("The door is temporarily locked.", 5f);
+        CaptionUI.Instance?.ShowMessage(
+            "The door is temporarily locked.", 5f);
 
-        // Wait until both panels finish closing.
         while (currentAngle != 0f)
             yield return null;
 
@@ -323,13 +331,12 @@ foreach (Collider col in doorColliders)
         locked = false;
         lockdownRunning = false;
 
-        // Automatic opening uses the same opening sound.
         SetDoorOpen(true);
 
-        CaptionUI.Instance?.ShowMessage("The door is unlocked. You can proceed.", 3f);
+        CaptionUI.Instance?.ShowMessage(
+            "The door is unlocked. You can proceed.", 3f);
     }
 
-    // Keep compatibility with existing GameManager calls.
     public void CloseDoor()
     {
         if (!Initialize() || locked)
@@ -351,25 +358,22 @@ foreach (Collider col in doorColliders)
         if (speaker == null)
             return;
 
-        AudioClip clip;
+        AudioClip clip = opening
+            ? doorOpenSound
+            : doorCloseSound;
 
-        if (opening)
+        bool customClip = clip != null;
+
+        if (!customClip)
         {
-            clip = doorOpenSound;
-
-            if (clip == null)
+            if (opening)
             {
                 if (generatedOpen == null)
                     generatedOpen = CreateDoorSound(true);
 
                 clip = generatedOpen;
             }
-        }
-        else
-        {
-            clip = doorCloseSound;
-
-            if (clip == null)
+            else
             {
                 if (generatedClose == null)
                     generatedClose = CreateDoorSound(false);
@@ -378,11 +382,46 @@ foreach (Collider col in doorColliders)
             }
         }
 
-        speaker.Stop();
+        float start = customClip
+            ? Mathf.Max(
+                0f,
+                opening
+                    ? openingStartSeconds
+                    : closingStartSeconds)
+            : 0f;
 
-        speaker.PlayOneShot(
-            clip,
+        float end = customClip && opening
+            ? Mathf.Min(openingEndSeconds, clip.length)
+            : clip.length;
+
+        if (end <= start)
+        {
+            Debug.LogWarning(
+                "Door audio: recording is too short for the selected segment.",
+                this);
+            return;
+        }
+
+        speaker.Stop();
+        speaker.clip = clip;
+        speaker.loop = false;
+        speaker.pitch = 1f;
+
+        speaker.volume = Mathf.Clamp01(
             opening ? openingVolume : closingVolume);
+
+        speaker.timeSamples = Mathf.Clamp(
+            Mathf.RoundToInt(start * clip.frequency),
+            0,
+            clip.samples - 1);
+
+        double scheduledStart =
+            AudioSettings.dspTime + 0.03;
+
+        speaker.PlayScheduled(scheduledStart);
+
+        speaker.SetScheduledEndTime(
+            scheduledStart + end - start);
     }
 
     private static AudioClip CreateDoorSound(bool opening)
@@ -475,7 +514,9 @@ foreach (Collider col in doorColliders)
         }
 
         AudioClip clip = AudioClip.Create(
-            opening ? "Generated Door Creak" : "Generated Door Close",
+            opening
+                ? "Generated Door Creak"
+                : "Generated Door Close",
             samples.Length,
             1,
             rate,
@@ -496,8 +537,9 @@ foreach (Collider col in doorColliders)
         GUI.depth = -100;
 
         float pulse =
-            0.5f + 0.5f *
-            Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f);
+            0.5f +
+            0.5f * Mathf.Sin(
+                Time.unscaledTime * Mathf.PI * 2f);
 
         GUI.color = new Color(
             1f, 0.02f, 0.02f,
@@ -509,7 +551,8 @@ foreach (Collider col in doorColliders)
         Rect screen = new Rect(
             0f, 0f, Screen.width, Screen.height);
 
-        GUI.DrawTexture(screen, Texture2D.whiteTexture);
+        GUI.DrawTexture(
+            screen, Texture2D.whiteTexture);
 
         CreateNoiseTexture();
 
@@ -532,13 +575,19 @@ foreach (Collider col in doorColliders)
 
         if (countdownStyle == null)
         {
-            countdownStyle = new GUIStyle(GUI.skin.label);
-            countdownStyle.alignment = TextAnchor.MiddleCenter;
-            countdownStyle.fontStyle = FontStyle.Bold;
+            countdownStyle =
+                new GUIStyle(GUI.skin.label);
+
+            countdownStyle.alignment =
+                TextAnchor.MiddleCenter;
+
+            countdownStyle.fontStyle =
+                FontStyle.Bold;
         }
 
         countdownStyle.fontSize = Mathf.Max(
-            1, Mathf.RoundToInt(Screen.height * 0.12f));
+            1,
+            Mathf.RoundToInt(Screen.height * 0.12f));
 
         Rect area = new Rect(
             0f,
@@ -578,17 +627,27 @@ foreach (Collider col in doorColliders)
         const int size = 64;
 
         noiseTexture = new Texture2D(
-            size, size, TextureFormat.RGBA32, false);
+            size,
+            size,
+            TextureFormat.RGBA32,
+            false);
 
-        noiseTexture.wrapMode = TextureWrapMode.Repeat;
-        noiseTexture.filterMode = FilterMode.Point;
+        noiseTexture.wrapMode =
+            TextureWrapMode.Repeat;
 
-        Color32[] pixels = new Color32[size * size];
-        System.Random random = new System.Random(7392);
+        noiseTexture.filterMode =
+            FilterMode.Point;
+
+        Color32[] pixels =
+            new Color32[size * size];
+
+        System.Random random =
+            new System.Random(7392);
 
         for (int i = 0; i < pixels.Length; i++)
         {
-            byte value = (byte)random.Next(0, 256);
+            byte value =
+                (byte)random.Next(0, 256);
 
             pixels[i] =
                 new Color32(value, value, value, 255);

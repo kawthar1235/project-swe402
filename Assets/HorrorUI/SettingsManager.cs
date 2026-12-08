@@ -11,9 +11,7 @@ public class SettingsManager : MonoBehaviour
 
     void Start()
     {
-        volumeSlider.value =
-            PlayerPrefs.GetFloat("Volume", 1f);
-
+        volumeSlider.SetValueWithoutNotify(1f);
         brightnessSlider.value =
             PlayerPrefs.GetFloat("Brightness", 0.5f);
 

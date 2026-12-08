@@ -47,11 +47,15 @@ public class RoomAmbienceManager : MonoBehaviour
     private float transitionDuration;
 
     private bool hasEnteredZone;
-    private bool tvChallengeStarted;
     private bool monsterDefeated;
+
+    private Transform playerRoot;
 
     private void Awake()
     {
+        playerRoot = ChestPuzzleTools.Player(
+            ChestPuzzleTools.ResolveCamera(null));
+
         for (int i = 0; i < sources.Length; i++)
         {
             AudioSource source =
@@ -59,8 +63,6 @@ public class RoomAmbienceManager : MonoBehaviour
 
             source.playOnAwake = false;
             source.spatialBlend = 0f;
-
-            // All backgrounds loop, including the TV challenge.
             source.loop = true;
             source.volume = 0f;
 
@@ -74,7 +76,6 @@ public class RoomAmbienceManager : MonoBehaviour
 
     private void OnEnable()
     {
-        tvChallengeStarted = false;
         monsterDefeated = false;
         hasEnteredZone = false;
 
@@ -93,7 +94,7 @@ public class RoomAmbienceManager : MonoBehaviour
             source.volume = 0f;
             source.loop = true;
 
-            // Keep the two normal backgrounds ready.
+            // Normal backgrounds remain ready at zero volume.
             if (i != (int)Area.TVRoom && source.clip != null)
                 source.Play();
         }
@@ -117,24 +118,47 @@ public class RoomAmbienceManager : MonoBehaviour
         zones.Remove(zone);
     }
 
+    private bool PlayerActuallyInside(RoomAmbienceZone zone)
+    {
+        if (playerRoot == null)
+            return true;
+
+        Collider zoneCollider = zone.GetComponent<Collider>();
+
+        if (zoneCollider == null)
+            return true;
+
+        if (!zoneCollider.enabled ||
+            !zoneCollider.gameObject.activeInHierarchy)
+            return false;
+
+        // Verify the player's current position.
+        // This also rejects stale trigger membership after a teleport.
+        Vector3 position = playerRoot.position;
+        Vector3 closest = zoneCollider.ClosestPoint(position);
+
+        return (closest - position).sqrMagnitude <= 0.0001f;
+    }
+
     private Area GetPlayerArea()
     {
         Area result = hasEnteredZone
             ? Area.Corridor
             : initialArea;
 
-        int priority = int.MinValue;
+        int highestPriority = int.MinValue;
 
         foreach (RoomAmbienceZone zone in zones)
         {
             if (zone == null ||
                 !zone.isActiveAndEnabled ||
-                !zone.IsPlayerInside)
+                !zone.IsPlayerInside ||
+                !PlayerActuallyInside(zone))
                 continue;
 
-            if (zone.priority >= priority)
+            if (zone.priority >= highestPriority)
             {
-                priority = zone.priority;
+                highestPriority = zone.priority;
                 result = zone.area;
             }
         }
@@ -142,92 +166,58 @@ public class RoomAmbienceManager : MonoBehaviour
         return result;
     }
 
-    // Starts automatically on the first visit to the TV room.
-    // Can also be called by the gameplay challenge script.
-    public void BeginTVChallenge()
+    private Area GetDesiredArea()
     {
-        if (tvChallengeStarted || monsterDefeated)
-            return;
+        Area area = GetPlayerArea();
 
-        tvChallengeStarted = true;
+        if (area == Area.TVRoom && monsterDefeated)
+            return Area.Corridor;
 
-        AudioSource source = sources[(int)Area.TVRoom];
-
-        if (source != null && source.clip != null)
-        {
-            source.loop = true;
-            source.Play();
-        }
+        return area;
     }
 
-    // Call this ONLY when the monster is defeated.
+    // Retained for compatibility with existing gameplay scripts.
+    // It cannot start TV ambience while the player is elsewhere.
+    public void BeginTVChallenge()
+    {
+        if (monsterDefeated ||
+            GetPlayerArea() != Area.TVRoom ||
+            currentArea == Area.TVRoom)
+            return;
+
+        EvaluateTransition();
+        BeginTransition(Area.TVRoom, fadeSeconds);
+    }
+
     public void OnMonsterDefeated()
     {
         if (monsterDefeated)
             return;
 
         monsterDefeated = true;
-        tvChallengeStarted = false;
 
-        Area playerArea = GetPlayerArea();
+        EvaluateTransition();
 
-        Area desired = playerArea == Area.FirstRoom
-            ? Area.FirstRoom
-            : Area.Corridor;
+        Area desired = GetDesiredArea();
 
-        BeginTransition(desired, fadeSeconds);
+        if (desired != currentArea)
+            BeginTransition(desired, fadeSeconds);
     }
 
     private void Update()
     {
-        Area playerArea = GetPlayerArea();
+        EvaluateTransition();
 
-        if (playerArea == Area.TVRoom &&
-            !tvChallengeStarted &&
-            !monsterDefeated)
-        {
-            BeginTVChallenge();
-        }
-
-        Area desired;
-
-        if (playerArea == Area.FirstRoom)
-        {
-            // The first room keeps its own background.
-            desired = Area.FirstRoom;
-        }
-        else if (tvChallengeStarted && !monsterDefeated)
-        {
-            // TV background takes over BOTH TV room and corridor.
-            desired = Area.TVRoom;
-        }
-        else
-        {
-            // After victory, both areas use corridor ambience.
-            desired = Area.Corridor;
-        }
+        Area desired = GetDesiredArea();
 
         if (desired != currentArea)
             BeginTransition(desired, fadeSeconds);
 
-        float t = transitionDuration <= 0f
-            ? 1f
-            : Mathf.Clamp01(
-                (float)(
-                    AudioSettings.dspTime - transitionStart
-                ) / transitionDuration
-            );
-
-        t = Mathf.SmoothStep(0f, 1f, t);
+        // Apply zero-duration transitions immediately.
+        EvaluateTransition();
 
         for (int i = 0; i < sources.Length; i++)
         {
-            weights[i] = Mathf.Lerp(
-                fromWeights[i],
-                targetWeights[i],
-                t
-            );
-
             float areaVolume = i == (int)Area.FirstRoom
                 ? firstRoomVolume
                 : i == (int)Area.Corridor
@@ -243,16 +233,39 @@ public class RoomAmbienceManager : MonoBehaviour
             }
         }
 
-        // Stop the TV clip after its victory fade has finished.
         AudioSource tvSource = sources[(int)Area.TVRoom];
 
-        if (monsterDefeated &&
-            t >= 1f &&
-            weights[(int)Area.TVRoom] <= 0.0001f &&
+        // Stop and rewind TV ambience once its exit fade ends.
+        if (currentArea != Area.TVRoom &&
+            TransitionProgress() >= 1f &&
             tvSource != null &&
             tvSource.isPlaying)
         {
             tvSource.Stop();
+        }
+    }
+
+    private float TransitionProgress()
+    {
+        if (transitionDuration <= 0f)
+            return 1f;
+
+        return Mathf.Clamp01(
+            (float)(AudioSettings.dspTime - transitionStart) /
+            transitionDuration);
+    }
+
+    private void EvaluateTransition()
+    {
+        float t = Mathf.SmoothStep(
+            0f, 1f, TransitionProgress());
+
+        for (int i = 0; i < weights.Length; i++)
+        {
+            weights[i] = Mathf.Lerp(
+                fromWeights[i],
+                targetWeights[i],
+                t);
         }
     }
 
@@ -266,6 +279,20 @@ public class RoomAmbienceManager : MonoBehaviour
         {
             fromWeights[i] = weights[i];
             targetWeights[i] = i == (int)area ? 1f : 0f;
+        }
+
+        if (area == Area.TVRoom)
+        {
+            AudioSource tvSource = sources[(int)Area.TVRoom];
+
+            if (tvSource != null && tvSource.clip != null)
+            {
+                tvSource.Stop();
+                tvSource.volume = 0f;
+                tvSource.loop = true;
+                tvSource.timeSamples = 0;
+                tvSource.Play();
+            }
         }
     }
 

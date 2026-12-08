@@ -1,4 +1,3 @@
-
 using System.Collections;
 using UnityEngine;
 
@@ -17,20 +16,23 @@ public class FirstDoor : MonoBehaviour, IInteractable
     public float rotationSpeed = 120f;
 
     [Header("Optional custom sounds")]
-    [Tooltip("Leave empty to use the generated creaking sound.")]
     public AudioClip openSound;
-
-    [Tooltip("Leave empty to use the generated closing sound.")]
     public AudioClip closeSound;
 
     [Range(0f, 1f)]
     public float soundVolume = 0.55f;
+
+    [Header("Audio segments - seconds")]
+    public float openingStartSeconds = 1f;
+    public float openingEndSeconds = 5f;
+    public float closingStartSeconds = 14f;
 
     [Header("Sound distance")]
     public float soundDistance = 9f;
 
     private bool unlocked;
     private bool isOpen;
+    public bool IsOpen => isOpen;
     private bool moving;
 
     private float currentAngle;
@@ -58,7 +60,7 @@ public class FirstDoor : MonoBehaviour, IInteractable
         if (doorLeaf != null)
         {
             foreach (Animator oldAnimator in
-                doorLeaf.GetComponentsInChildren<Animator>(true))
+                     doorLeaf.GetComponentsInChildren<Animator>(true))
             {
                 oldAnimator.enabled = false;
             }
@@ -66,8 +68,8 @@ public class FirstDoor : MonoBehaviour, IInteractable
             closedPosition = doorLeaf.position;
             closedRotation = doorLeaf.rotation;
 
-            // Outline the moving door leaf.
-            feedback = new KeyFlashPickupFeedback(doorLeaf, true);
+            feedback =
+                new KeyFlashPickupFeedback(doorLeaf, true);
         }
 
         speaker = GetComponent<AudioSource>();
@@ -75,7 +77,10 @@ public class FirstDoor : MonoBehaviour, IInteractable
         speaker.loop = false;
         speaker.spatialBlend = 1f;
         speaker.minDistance = 1f;
-        speaker.maxDistance = Mathf.Max(soundDistance, 1.1f);
+
+        speaker.maxDistance =
+            Mathf.Max(soundDistance, 1.1f);
+
         speaker.rolloffMode = AudioRolloffMode.Linear;
         speaker.dopplerLevel = 0f;
         speaker.volume = soundVolume;
@@ -102,17 +107,17 @@ public class FirstDoor : MonoBehaviour, IInteractable
         bool hovered = false;
 
         if (ChestPuzzleTools.Raycast(
-            playerCamera,
-            interactionDistance,
-            out RaycastHit hit))
+                playerCamera,
+                interactionDistance,
+                out RaycastHit hit))
         {
             hovered =
-                hit.collider.GetComponentInParent<FirstDoor>() == this;
+                hit.collider.GetComponentInParent<FirstDoor>()
+                == this;
         }
 
         feedback?.Highlight(hovered, playerCamera);
 
-        // Show caption while looking at the locked door.
         if (hovered && !unlocked && Time.timeScale > 0f)
         {
             CaptionUI.Instance?.ShowMessage(
@@ -152,8 +157,7 @@ public class FirstDoor : MonoBehaviour, IInteractable
         if (doorLeaf == null || doorHinge == null)
         {
             Debug.LogWarning(
-                "Assign Door Leaf and Door Hinge.",
-                this);
+                "Assign Door Leaf and Door Hinge.", this);
             return;
         }
 
@@ -164,8 +168,8 @@ public class FirstDoor : MonoBehaviour, IInteractable
             if (key == null || !key.IsHeld)
             {
                 CaptionUI.Instance?.ShowMessage(
-                    "The door is locked. You need a key.", 3f);
-
+                    "The door is locked. You need a key.",
+                    3f);
                 return;
             }
 
@@ -191,9 +195,9 @@ public class FirstDoor : MonoBehaviour, IInteractable
     {
         moving = true;
 
-        float targetAngle = isOpen ? openAngle : 0f;
+        float targetAngle =
+            isOpen ? openAngle : 0f;
 
-        // Play the creak when opening starts.
         if (isOpen)
             PlayOpenSound();
 
@@ -221,8 +225,6 @@ public class FirstDoor : MonoBehaviour, IInteractable
                 closedRotation);
 
             currentAngle = 0f;
-
-            // Play the closing impact when the door reaches its frame.
             PlayCloseSound();
         }
 
@@ -241,7 +243,10 @@ public class FirstDoor : MonoBehaviour, IInteractable
             clip = generatedOpen;
         }
 
-        PlayDoorSound(clip);
+        PlayDoorSound(
+            clip,
+            openSound != null ? openingStartSeconds : 0f,
+            openSound != null ? openingEndSeconds : -1f);
     }
 
     private void PlayCloseSound()
@@ -256,17 +261,52 @@ public class FirstDoor : MonoBehaviour, IInteractable
             clip = generatedClose;
         }
 
-        PlayDoorSound(clip);
+        PlayDoorSound(
+            clip,
+            closeSound != null ? closingStartSeconds : 0f,
+            -1f);
     }
 
-    private void PlayDoorSound(AudioClip clip)
+    private void PlayDoorSound(
+        AudioClip clip,
+        float start,
+        float end)
     {
         if (speaker == null || clip == null)
             return;
 
-        speaker.volume = soundVolume;
+        start = Mathf.Max(0f, start);
+
+        end = end < 0f
+            ? clip.length
+            : Mathf.Min(end, clip.length);
+
+        if (end <= start)
+        {
+            Debug.LogWarning(
+                "Door audio: the recording is too short for the selected times.",
+                this);
+            return;
+        }
+
         speaker.Stop();
-        speaker.PlayOneShot(clip);
+        speaker.clip = clip;
+        speaker.loop = false;
+        speaker.pitch = 1f;
+        speaker.volume = Mathf.Clamp01(soundVolume);
+
+        speaker.timeSamples = Mathf.Clamp(
+            Mathf.RoundToInt(start * clip.frequency),
+            0,
+            clip.samples - 1);
+
+        double scheduledStart =
+            AudioSettings.dspTime + 0.03;
+
+        speaker.PlayScheduled(scheduledStart);
+
+        speaker.SetScheduledEndTime(
+            scheduledStart + end - start);
     }
 
     private static AudioClip CreateOpeningSound()
@@ -292,7 +332,8 @@ public class FirstDoor : MonoBehaviour, IInteractable
                 Mathf.Sin(t * 8f) * 65f +
                 Mathf.Sin(t * 23f) * 12f;
 
-            phase += 2f * Mathf.PI * frequency / rate;
+            phase +=
+                2f * Mathf.PI * frequency / rate;
 
             float creak =
                 Mathf.Sin(phase) * 0.55f +
@@ -313,7 +354,8 @@ public class FirstDoor : MonoBehaviour, IInteractable
                 Mathf.Clamp01(t / 0.06f) *
                 Mathf.Clamp01((duration - t) / 0.2f);
 
-            envelope *= Mathf.Lerp(1f, 0.5f, progress);
+            envelope *=
+                Mathf.Lerp(1f, 0.5f, progress);
 
             samples[i] =
                 (creak * 0.32f +
@@ -323,7 +365,10 @@ public class FirstDoor : MonoBehaviour, IInteractable
 
         AudioClip clip = AudioClip.Create(
             "Generated Door Creak",
-            samples.Length, 1, rate, false);
+            samples.Length,
+            1,
+            rate,
+            false);
 
         clip.SetData(samples, 0);
         return clip;
@@ -369,10 +414,13 @@ public class FirstDoor : MonoBehaviour, IInteractable
             {
                 latch =
                     noise *
-                    Mathf.Exp(-latchTime * 95f) * 0.15f;
+                    Mathf.Exp(-latchTime * 95f) *
+                    0.15f;
             }
 
-            float attack = Mathf.Clamp01(t / 0.002f);
+            float attack =
+                Mathf.Clamp01(t / 0.002f);
+
             float fade =
                 Mathf.Clamp01((duration - t) / 0.05f);
 
@@ -380,12 +428,16 @@ public class FirstDoor : MonoBehaviour, IInteractable
                 (thud * 0.48f +
                  wood * 0.15f +
                  impact * 0.4f +
-                 latch) * attack * fade;
+                 latch) *
+                attack * fade;
         }
 
         AudioClip clip = AudioClip.Create(
             "Generated Door Close",
-            samples.Length, 1, rate, false);
+            samples.Length,
+            1,
+            rate,
+            false);
 
         clip.SetData(samples, 0);
         return clip;

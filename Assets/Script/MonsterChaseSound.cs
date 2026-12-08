@@ -3,6 +3,9 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class MonsterChaseSound : MonoBehaviour
 {
+    [Header("Door that allows sound through walls")]
+    public FirstDoor startDoor;
+
     [Header("Monster sound")]
     public AudioClip monsterSound;
 
@@ -17,37 +20,34 @@ public class MonsterChaseSound : MonoBehaviour
     public float minimumDistance = 1f;
     public float maximumDistance = 8f;
 
-    [Header("Wall blocking")]
+    [Header("Wall blocking before the door opens")]
     public Camera playerCamera;
     public Transform playerRoot;
+    public Transform soundPoint;
 
-    [Tooltip("Layers containing walls, doors and other solid obstacles.")]
+    [Tooltip("Select the layers containing walls and closed doors.")]
     public LayerMask obstructionLayers = ~0;
 
-    [Tooltip("How quickly the sound returns after the monster is uncovered.")]
     public float fadeInSeconds = 0.4f;
 
-    private readonly AudioSource[] speakers = new AudioSource[2];
+    private readonly AudioSource[] speakers =
+        new AudioSource[2];
 
-    private Renderer[] visuals;
-    private MonsterChase chase;
-
-    private bool armed;
+    private bool soundPassesThroughWalls;
+    private bool stopped;
     private bool playing;
     private bool loadRequested;
 
     private float audibleAmount;
 
     private int startSample;
+    private int nextSpeaker;
+
     private double segmentDuration;
     private double nextStart;
-    private int nextSpeaker;
 
     private void Awake()
     {
-        chase = GetComponent<MonsterChase>();
-        visuals = GetComponentsInChildren<Renderer>(true);
-
         ResolveReferences();
 
         for (int i = 0; i < speakers.Length; i++)
@@ -76,63 +76,53 @@ public class MonsterChaseSound : MonoBehaviour
             playerRoot = ChestPuzzleTools.Player(playerCamera);
     }
 
+    // Kept for compatibility with existing room scripts.
+    // This does not unlock sound through walls.
     public void BeginChaseSound()
     {
-        // Called by the room exit trigger.
-        if (armed)
+        if (stopped)
             return;
 
-        audibleAmount = 0f;
-        armed = true;
+        ResolveReferences();
     }
 
+    // Call when the monster dies.
     public void StopChaseSound()
     {
-        armed = false;
+        stopped = true;
         audibleAmount = 0f;
         StopSources();
     }
 
-    private bool TryGetModelBounds(out Bounds bounds)
+    public void ResetForNewAttempt()
     {
-        bounds = default;
-        bool found = false;
+        StopSources();
 
-        foreach (Renderer part in visuals)
-        {
-            if (part == null ||
-                !part.enabled ||
-                !part.gameObject.activeInHierarchy)
-                continue;
+        stopped = false;
+        loadRequested = false;
+        audibleAmount = 0f;
 
-            if (!(part is MeshRenderer) &&
-                !(part is SkinnedMeshRenderer))
-                continue;
-
-            if (!found)
-            {
-                bounds = part.bounds;
-                found = true;
-            }
-            else
-            {
-                bounds.Encapsulate(part.bounds);
-            }
-        }
-
-        return found;
+        // Keep the door unlock if it already happened.
     }
 
-    private bool HasClearPath(Vector3 target)
+    private Vector3 GetSoundPosition()
+    {
+        if (soundPoint != null)
+            return soundPoint.position;
+
+        return transform.position + Vector3.up;
+    }
+
+    private bool HasClearPath()
     {
         if (playerCamera == null)
             return false;
 
         Vector3 origin = playerCamera.transform.position;
-        Vector3 difference = target - origin;
+        Vector3 difference = GetSoundPosition() - origin;
         float distance = difference.magnitude;
 
-        if (distance < 0.01f)
+        if (distance <= 0.01f)
             return true;
 
         RaycastHit[] hits = Physics.RaycastAll(
@@ -140,46 +130,35 @@ public class MonsterChaseSound : MonoBehaviour
             difference / distance,
             distance,
             obstructionLayers,
-            QueryTriggerInteraction.Ignore
-        );
+            QueryTriggerInteraction.Ignore);
 
         foreach (RaycastHit hit in hits)
         {
             Transform hitTransform = hit.collider.transform;
 
-            // Ignore the monster's own colliders.
-            if (hitTransform.IsChildOf(transform))
+            if (hitTransform == transform ||
+                hitTransform.IsChildOf(transform))
                 continue;
 
-            // Ignore the player's body and held objects.
             if (playerRoot != null &&
-                hitTransform.IsChildOf(playerRoot))
+                (hitTransform == playerRoot ||
+                 hitTransform.IsChildOf(playerRoot)))
                 continue;
 
-            if (hitTransform.IsChildOf(playerCamera.transform))
+            if (hitTransform == playerCamera.transform ||
+                hitTransform.IsChildOf(playerCamera.transform))
                 continue;
 
-            // A wall, closed door or another solid object blocks sound.
             return false;
         }
 
         return true;
     }
 
-    private bool CanHearMonster(Bounds bounds)
-    {
-        // Check several body heights so a small obstacle
-        // does not silence the entire monster.
-        Vector3 center = bounds.center;
-        float offset = bounds.extents.y * 0.65f;
-
-        return HasClearPath(center) ||
-               HasClearPath(center + Vector3.up * offset) ||
-               HasClearPath(center - Vector3.up * offset);
-    }
-
     private void ApplyAudioSettings(float gain)
     {
+        Vector3 position = GetSoundPosition();
+
         foreach (AudioSource source in speakers)
         {
             if (source == null)
@@ -192,43 +171,34 @@ public class MonsterChaseSound : MonoBehaviour
 
             source.maxDistance = Mathf.Max(
                 source.minDistance + 0.1f,
-                maximumDistance
-            );
+                maximumDistance);
         }
+
+        // Both sources are on this monster, so their 3D position
+        // follows the monster automatically.
     }
 
     private void Update()
     {
-        if (!armed)
-        {
-            ApplyAudioSettings(0f);
+        if (stopped)
             return;
-        }
 
         if (playerCamera == null)
             ResolveReferences();
 
-        if (chase != null && !chase.enabled)
+        // Once this door opens, walls never block the sound again.
+        if (!soundPassesThroughWalls &&
+            startDoor != null &&
+            startDoor.IsOpen)
         {
-            audibleAmount = 0f;
-            ApplyAudioSettings(0f);
-            StopSources();
-            return;
+            soundPassesThroughWalls = true;
         }
 
-        if (!TryGetModelBounds(out Bounds bounds))
-        {
-            audibleAmount = 0f;
-            ApplyAudioSettings(0f);
-            StopSources();
-            return;
-        }
+        bool canHear =
+            soundPassesThroughWalls || HasClearPath();
 
-        bool uncovered = CanHearMonster(bounds);
-
-        if (!uncovered)
+        if (!canHear)
         {
-            // Immediately silence sound through a wall.
             audibleAmount = 0f;
         }
         else
@@ -237,8 +207,7 @@ public class MonsterChaseSound : MonoBehaviour
                 audibleAmount,
                 1f,
                 Time.unscaledDeltaTime /
-                Mathf.Max(0.01f, fadeInSeconds)
-            );
+                Mathf.Max(0.01f, fadeInSeconds));
         }
 
         ApplyAudioSettings(audibleAmount);
@@ -248,11 +217,7 @@ public class MonsterChaseSound : MonoBehaviour
 
         if (monsterSound.loadState == AudioDataLoadState.Failed)
         {
-            Debug.LogError(
-                "Monster audio failed to load.",
-                this
-            );
-
+            Debug.LogError("Monster audio failed to load.", this);
             StopChaseSound();
             return;
         }
@@ -268,12 +233,10 @@ public class MonsterChaseSound : MonoBehaviour
             return;
         }
 
+        // The clip runs even while walls mute it.
         if (!playing)
         {
-            // Wait until uncovered before starting the clip.
-            if (uncovered)
-                StartSegment();
-
+            StartSegment();
             return;
         }
 
@@ -287,7 +250,10 @@ public class MonsterChaseSound : MonoBehaviour
             return;
         }
 
-        if (now >= nextStart - 0.2)
+        double lookAhead =
+            System.Math.Min(0.2, segmentDuration * 0.25);
+
+        if (now >= nextStart - lookAhead)
         {
             double scheduledTime =
                 System.Math.Max(nextStart, now + 0.03);
@@ -304,12 +270,11 @@ public class MonsterChaseSound : MonoBehaviour
         float start = Mathf.Max(0f, startSeconds);
         float end = Mathf.Min(endSeconds, monsterSound.length);
 
-        if (end <= start)
+        if (end <= start || monsterSound.samples < 1)
         {
             Debug.LogWarning(
-                "Monster sound: check Start Seconds and End Seconds.",
-                this
-            );
+                "Check monster audio Start Seconds and End Seconds.",
+                this);
 
             StopChaseSound();
             return;
@@ -318,14 +283,12 @@ public class MonsterChaseSound : MonoBehaviour
         startSample = Mathf.Clamp(
             Mathf.RoundToInt(start * monsterSound.frequency),
             0,
-            monsterSound.samples - 1
-        );
+            monsterSound.samples - 1);
 
         int endSample = Mathf.Clamp(
             Mathf.RoundToInt(end * monsterSound.frequency),
             startSample + 1,
-            monsterSound.samples
-        );
+            monsterSound.samples);
 
         segmentDuration =
             (endSample - startSample) /
@@ -348,22 +311,19 @@ public class MonsterChaseSound : MonoBehaviour
         source.clip = monsterSound;
         source.pitch = 1f;
         source.timeSamples = startSample;
-
         source.PlayScheduled(startTime);
-        source.SetScheduledEndTime(
-            startTime + segmentDuration
-        );
+        source.SetScheduledEndTime(startTime + segmentDuration);
     }
 
     private void StopSources()
     {
         foreach (AudioSource source in speakers)
         {
-            if (source != null)
-            {
-                source.Stop();
-                source.volume = 0f;
-            }
+            if (source == null)
+                continue;
+
+            source.Stop();
+            source.volume = 0f;
         }
 
         playing = false;
@@ -371,7 +331,8 @@ public class MonsterChaseSound : MonoBehaviour
 
     private void OnDisable()
     {
-        StopChaseSound();
+        StopSources();
+        audibleAmount = 0f;
     }
 
     private void OnDestroy()

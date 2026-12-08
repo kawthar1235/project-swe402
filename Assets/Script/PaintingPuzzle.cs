@@ -324,7 +324,7 @@ public class PaintingPuzzle : MonoBehaviour, IInteractable
     {
         Material material = new Material(shader);
         material.mainTexture = Texture2D.whiteTexture;
-        material.SetColor("_BaseColor", Color.black);
+        material.SetColor("_BaseColor", Color.red);
         material.SetFloat("_Cull", (float)cull);
         material.renderQueue = (int)RenderQueue.Geometry + 1;
 

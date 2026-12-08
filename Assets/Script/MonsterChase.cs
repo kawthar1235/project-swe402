@@ -1,5 +1,3 @@
-
-
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -19,6 +17,16 @@ public class MonsterChase : MonoBehaviour
     public float repathInterval = 0.5f;
     public float patrolWaitTime = 1f;
 
+    [Header("Repeated pause at the start")]
+    [Tooltip("Optional. If empty, use the monster's original spawn position.")]
+    public Transform startWaitPoint;
+
+    [Min(0f)]
+    public float startPointWaitSeconds = 3f;
+
+    [Min(0.1f)]
+    public float startPointRadius = 1f;
+
     [Header("Model direction")]
     public float modelTurnOffset = 180f;
 
@@ -34,42 +42,72 @@ public class MonsterChase : MonoBehaviour
     private float nextRepathTime;
     private float patrolWaitUntil;
 
-  
+    private Vector3 originalStartPosition;
+    private bool initialPauseStarted;
+    private bool waitingAtStart;
+    private bool leftStartArea;
+    private float startWaitUntil;
+
     private void Awake()
-{
-    agent = GetComponent<NavMeshAgent>();
-    animator = GetComponentInChildren<Animator>();
-    playerPath = new NavMeshPath();
+    {
+        agent = GetComponent<NavMeshAgent>();
+        animator = GetComponentInChildren<Animator>();
+        playerPath = new NavMeshPath();
 
-    agent.updatePosition = true;
-    agent.updateRotation = false;
+        agent.updatePosition = true;
+        agent.updateRotation = false;
 
-    agent.speed = speed;
-    agent.acceleration = acceleration;
-    agent.stoppingDistance = stopDistance;
-    if (animator != null)
-    animator.applyRootMotion = false;
-}
+        agent.speed = speed;
+        agent.acceleration = acceleration;
+        agent.stoppingDistance = stopDistance;
+
+        if (animator != null)
+            animator.applyRootMotion = false;
+    }
 
     private void Start()
     {
+        originalStartPosition = transform.position;
+        patrolIndex = FindClosestWaypoint();
+
         if (!agent.isOnNavMesh)
         {
             Debug.LogError(
                 "Monster is not standing on the NavMesh.",
                 this);
         }
-
-        patrolIndex = FindClosestWaypoint();
     }
 
     private void Update()
     {
-        if (player == null || !agent.isOnNavMesh)
+        if (player == null ||
+            !agent.isActiveAndEnabled ||
+            !agent.isOnNavMesh)
         {
             SetRunning(false);
             return;
         }
+
+        if (!initialPauseStarted)
+        {
+            initialPauseStarted = true;
+            BeginStartPause();
+        }
+
+        if (waitingAtStart)
+        {
+            SetRunning(false);
+
+            if (Time.time < startWaitUntil)
+                return;
+
+            FinishStartPause();
+        }
+
+        CheckReturnToStart();
+
+        if (waitingAtStart)
+            return;
 
         if (Time.time >= nextRepathTime)
         {
@@ -85,14 +123,79 @@ public class MonsterChase : MonoBehaviour
         UpdateRotationAndAnimation();
     }
 
+    private Vector3 GetStartPosition()
+    {
+        return startWaitPoint != null
+            ? startWaitPoint.position
+            : originalStartPosition;
+    }
+
+    private void CheckReturnToStart()
+    {
+        Vector3 difference =
+            transform.position - GetStartPosition();
+
+        difference.y = 0f;
+
+        float distance = difference.magnitude;
+        float radius = Mathf.Max(0.1f, startPointRadius);
+
+        // Re-arm the pause after leaving the starting area.
+        if (distance > radius + 0.15f)
+        {
+            leftStartArea = true;
+            return;
+        }
+
+        // Every new return to the starting area triggers a pause.
+        if (leftStartArea && distance <= radius)
+            BeginStartPause();
+    }
+
+    private void BeginStartPause()
+    {
+        leftStartArea = false;
+
+        float duration = Mathf.Max(0f, startPointWaitSeconds);
+
+        if (duration <= 0f)
+            return;
+
+        waitingAtStart = true;
+        startWaitUntil = Time.time + duration;
+
+        blockedByDoor = false;
+        movingToBlockedPoint = false;
+        patrolMoving = false;
+
+        agent.isStopped = true;
+        agent.ResetPath();
+        agent.velocity = Vector3.zero;
+
+        SetRunning(false);
+    }
+
+    private void FinishStartPause()
+    {
+        waitingAtStart = false;
+
+        blockedByDoor = false;
+        movingToBlockedPoint = false;
+        patrolMoving = false;
+
+        agent.isStopped = false;
+        agent.stoppingDistance = stopDistance;
+
+        nextRepathTime = Time.time;
+    }
+
     private void CheckPathToPlayer()
     {
         bool pathFound = NavMesh.CalculatePath(
             transform.position,
             player.position,
             NavMesh.AllAreas,
-            playerPath
-        );
+            playerPath);
 
         bool playerIsReachable =
             pathFound &&
@@ -100,7 +203,6 @@ public class MonsterChase : MonoBehaviour
 
         if (playerIsReachable)
         {
-            // The door is open or the player is in the corridor.
             blockedByDoor = false;
             movingToBlockedPoint = false;
             patrolMoving = false;
@@ -112,14 +214,12 @@ public class MonsterChase : MonoBehaviour
             return;
         }
 
-        // The player is behind a wall or closed door.
         if (!blockedByDoor)
         {
             blockedByDoor = true;
             movingToBlockedPoint = false;
             patrolMoving = false;
 
-            // Move as close as possible to the closed door.
             agent.isStopped = false;
             agent.stoppingDistance = 0f;
 
@@ -171,24 +271,25 @@ public class MonsterChase : MonoBehaviour
             patrolIndex =
                 (patrolIndex + 1) % corridorWaypoints.Length;
 
-            Transform point =
-                corridorWaypoints[patrolIndex];
+            Transform point = corridorWaypoints[patrolIndex];
 
             if (point == null)
                 continue;
 
             if (NavMesh.SamplePosition(
-                point.position,
-                out NavMeshHit hit,
-                1f,
-                NavMesh.AllAreas))
+                    point.position,
+                    out NavMeshHit hit,
+                    1f,
+                    NavMesh.AllAreas))
             {
                 agent.stoppingDistance = 0.1f;
                 agent.isStopped = false;
-                agent.SetDestination(hit.position);
 
-                patrolMoving = true;
-                return;
+                if (agent.SetDestination(hit.position))
+                {
+                    patrolMoving = true;
+                    return;
+                }
             }
         }
 
@@ -205,40 +306,35 @@ public class MonsterChase : MonoBehaviour
     }
 
     private void UpdateRotationAndAnimation()
-{
-    Vector3 movement = agent.desiredVelocity;
-
-    if (movement.sqrMagnitude < 0.01f)
-        movement = agent.velocity;
-
-    movement.y = 0f;
-
-    bool running =
-        !agent.isStopped &&
-        (
-            agent.velocity.sqrMagnitude > 0.01f ||
-            agent.desiredVelocity.sqrMagnitude > 0.01f
-        );
-
-    if (running)
     {
-        Quaternion targetRotation =
-            Quaternion.LookRotation(movement) *
-            Quaternion.Euler(
-                0f,
-                modelTurnOffset,
-                0f
+        Vector3 movement = agent.desiredVelocity;
+
+        if (movement.sqrMagnitude < 0.01f)
+            movement = agent.velocity;
+
+        movement.y = 0f;
+
+        bool running =
+            !agent.isStopped &&
+            (
+                agent.velocity.sqrMagnitude > 0.01f ||
+                agent.desiredVelocity.sqrMagnitude > 0.01f
             );
 
-        transform.rotation = Quaternion.RotateTowards(
-            transform.rotation,
-            targetRotation,
-            720f * Time.deltaTime
-        );
-    }
+        if (running && movement.sqrMagnitude > 0.0001f)
+        {
+            Quaternion targetRotation =
+                Quaternion.LookRotation(movement) *
+                Quaternion.Euler(0f, modelTurnOffset, 0f);
 
-    SetRunning(running);
-}
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation,
+                targetRotation,
+                720f * Time.deltaTime);
+        }
+
+        SetRunning(running);
+    }
 
     private void SetRunning(bool running)
     {
@@ -259,11 +355,9 @@ public class MonsterChase : MonoBehaviour
             if (corridorWaypoints[i] == null)
                 continue;
 
-            float distance =
-                Vector3.Distance(
-                    transform.position,
-                    corridorWaypoints[i].position
-                );
+            float distance = Vector3.Distance(
+                transform.position,
+                corridorWaypoints[i].position);
 
             if (distance < closestDistance)
             {
@@ -274,6 +368,4 @@ public class MonsterChase : MonoBehaviour
 
         return closest;
     }
-
-    
 }

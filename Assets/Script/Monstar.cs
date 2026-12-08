@@ -11,6 +11,26 @@ public class Monster : MonoBehaviour
     [Header("UI Feedback")]
     public GameFeedbackUI feedbackUI;
 
+    [Header("Caught: scream and blood")]
+    [Tooltip("Optional. Leave empty for a generated scream effect.")]
+    public AudioClip catchSound;
+
+    [Range(0f, 1f)]
+    public float catchVolume = 0.4f;
+
+    public float catchCooldown = 2f;
+    public float bloodDuration = 1.8f;
+
+    [Range(0f, 1f)]
+    public float bloodStrength = 0.8f;
+
+    [Header("Victory")]
+    [Tooltip("Optional. Leave empty for a generated victory sound.")]
+    public AudioClip winSound;
+
+    [Range(0f, 1f)]
+    public float winVolume = 0.4f;
+
     [Header("Flashlight")]
     public Light flashlightLight;
     public float exposureSeconds = 0.25f;
@@ -42,23 +62,21 @@ public class Monster : MonoBehaviour
 
     private bool defeated;
     private float exposure;
+    private float nextCatchTime;
 
     private Renderer[] modelRenderers;
     private Transform playerRoot;
+    private MonsterHitEffects effects;
 
     private void Awake()
     {
-        modelRenderers =
-            GetComponentsInChildren<Renderer>(true);
+        modelRenderers = GetComponentsInChildren<Renderer>(true);
     }
 
     private void Start()
     {
         if (gameManager == null)
-        {
-            gameManager =
-                Object.FindFirstObjectByType<GameManager>();
-        }
+            gameManager = Object.FindFirstObjectByType<GameManager>();
 
         PlayerMovement player =
             Object.FindFirstObjectByType<PlayerMovement>();
@@ -66,13 +84,24 @@ public class Monster : MonoBehaviour
         if (player != null)
             playerRoot = player.transform;
 
+        GetEffects();
+
         if (flashlightLight == null)
-        {
             Debug.LogWarning(
-                "Monster: assign the flashlight Spot Light.",
-                this
-            );
+                "Monster: assign the flashlight Spot Light.", this);
+    }
+
+    private MonsterHitEffects GetEffects()
+    {
+        if (effects == null)
+        {
+            GameObject effectObject =
+                new GameObject("Monster Hit And Victory Effects");
+
+            effects = effectObject.AddComponent<MonsterHitEffects>();
         }
+
+        return effects;
     }
 
     private void Update()
@@ -97,15 +126,13 @@ public class Monster : MonoBehaviour
     {
         Bounds bounds = new Bounds(
             transform.position + Vector3.up,
-            new Vector3(0.8f, 2f, 0.8f)
-        );
+            new Vector3(0.8f, 2f, 0.8f));
 
         bool found = false;
 
         foreach (Renderer part in modelRenderers)
         {
-            if (part == null ||
-                !part.enabled ||
+            if (part == null || !part.enabled ||
                 !part.gameObject.activeInHierarchy)
                 continue;
 
@@ -141,7 +168,6 @@ public class Monster : MonoBehaviour
             return false;
 
         Bounds bounds = GetMonsterBounds();
-
         Vector3 center = bounds.center;
         float offset = bounds.extents.y * 0.55f;
 
@@ -158,8 +184,7 @@ public class Monster : MonoBehaviour
 
         float allowedDistance = Mathf.Min(
             Mathf.Max(0f, defeatDistance),
-            flashlightLight.range
-        );
+            flashlightLight.range);
 
         if (distance > allowedDistance)
             return false;
@@ -169,21 +194,14 @@ public class Monster : MonoBehaviour
 
         Vector3 direction = difference / distance;
 
-        float angle = Vector3.Angle(
-            flashlightLight.transform.forward,
-            direction
-        );
-
-        if (angle > flashlightLight.spotAngle * 0.5f)
+        if (Vector3.Angle(
+                flashlightLight.transform.forward,
+                direction) > flashlightLight.spotAngle * 0.5f)
             return false;
 
         RaycastHit[] hits = Physics.RaycastAll(
-            origin,
-            direction,
-            distance,
-            obstructionLayers,
-            QueryTriggerInteraction.Ignore
-        );
+            origin, direction, distance,
+            obstructionLayers, QueryTriggerInteraction.Ignore);
 
         foreach (RaycastHit hit in hits)
         {
@@ -202,7 +220,6 @@ public class Monster : MonoBehaviour
             if (flashlight != null && flashlight.IsHeld)
                 continue;
 
-            // Walls and other solid objects block the beam.
             return false;
         }
 
@@ -211,7 +228,7 @@ public class Monster : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (defeated)
+        if (defeated || Time.unscaledTime < nextCatchTime)
             return;
 
         PlayerMovement player =
@@ -223,13 +240,20 @@ public class Monster : MonoBehaviour
         if (corridorRestartPoint == null)
         {
             Debug.LogWarning(
-                "Corridor Restart Point is not assigned.",
-                this
-            );
+                "Corridor Restart Point is not assigned.", this);
             return;
         }
 
+        nextCatchTime = Time.unscaledTime +
+            Mathf.Max(0.5f, Mathf.Max(catchCooldown, bloodDuration));
+
         exposure = 0f;
+
+        Camera camera = ChestPuzzleTools.ResolveCamera(null);
+
+        GetEffects().PlayCaught(
+            camera, catchSound, catchVolume,
+            bloodDuration, bloodStrength);
 
         Rigidbody playerRb = player.GetComponent<Rigidbody>();
 
@@ -248,8 +272,7 @@ public class Monster : MonoBehaviour
         {
             player.transform.SetPositionAndRotation(
                 corridorRestartPoint.position,
-                corridorRestartPoint.rotation
-            );
+                corridorRestartPoint.rotation);
         }
 
         if (feedbackUI != null)
@@ -289,25 +312,17 @@ public class Monster : MonoBehaviour
             body.isKinematic = true;
         }
 
-        foreach (Collider col in
-                 GetComponentsInChildren<Collider>(true))
-        {
+        foreach (Collider col in GetComponentsInChildren<Collider>(true))
             col.enabled = false;
-        }
 
-        foreach (Animator animator in
-                 GetComponentsInChildren<Animator>(true))
-        {
+        foreach (Animator animator in GetComponentsInChildren<Animator>(true))
             animator.enabled = false;
-        }
 
         PlayDeathSound(bounds.center);
         CreateSmoke(bounds);
 
-        // Smoke builds around the monster first.
         yield return new WaitForSecondsRealtime(
-            Mathf.Max(0f, smokeBeforeHiding)
-        );
+            Mathf.Max(0f, smokeBeforeHiding));
 
         foreach (Renderer part in modelRenderers)
         {
@@ -321,10 +336,10 @@ public class Monster : MonoBehaviour
         if (ambience != null)
             ambience.OnMonsterDefeated();
 
-        // Keep the result panel from hiding the effect immediately.
         yield return new WaitForSecondsRealtime(
-            Mathf.Max(0f, victoryDelayAfterHiding)
-        );
+            Mathf.Max(0f, victoryDelayAfterHiding));
+
+        GetEffects().PlayVictory(winSound, winVolume);
 
         if (feedbackUI != null)
             feedbackUI.ShowEnding();
@@ -340,29 +355,22 @@ public class Monster : MonoBehaviour
         float start = Mathf.Max(0f, deathSoundStart);
         float end = Mathf.Min(deathSoundEnd, deathSound.length);
 
-        if (end <= start)
+        if (end <= start || deathSound.samples < 1)
         {
             Debug.LogWarning(
-                "Monster death sound: check start/end seconds.",
-                this
-            );
+                "Monster death sound: check start/end seconds.", this);
             return;
         }
 
-        GameObject soundObject =
-            new GameObject("Monster Death Sound");
-
+        GameObject soundObject = new GameObject("Monster Death Sound");
         soundObject.transform.position = position;
 
-        AudioSource source =
-            soundObject.AddComponent<AudioSource>();
-
+        AudioSource source = soundObject.AddComponent<AudioSource>();
         source.playOnAwake = false;
         source.loop = false;
         source.clip = deathSound;
         source.pitch = 1f;
         source.volume = Mathf.Clamp01(deathVolume);
-
         source.spatialBlend = 1f;
         source.rolloffMode = AudioRolloffMode.Linear;
         source.minDistance = 2f;
@@ -371,22 +379,16 @@ public class Monster : MonoBehaviour
 
         source.timeSamples = Mathf.Clamp(
             Mathf.RoundToInt(start * deathSound.frequency),
-            0,
-            deathSound.samples - 1
-        );
+            0, deathSound.samples - 1);
 
         double scheduledStart = AudioSettings.dspTime + 0.05;
         float duration = end - start;
 
         source.PlayScheduled(scheduledStart);
-        source.SetScheduledEndTime(
-            scheduledStart + duration
-        );
+        source.SetScheduledEndTime(scheduledStart + duration);
 
-        MonsterSmokeLifetime cleanup =
-            soundObject.AddComponent<MonsterSmokeLifetime>();
-
-        cleanup.Initialize(null, null, duration + 0.5f);
+        soundObject.AddComponent<MonsterSmokeLifetime>()
+            .Initialize(null, null, duration + 0.5f);
     }
 
     private void CreateSmoke(Bounds bounds)
@@ -398,19 +400,14 @@ public class Monster : MonoBehaviour
         {
             Debug.LogWarning(
                 "Monster smoke: URP Particles/Unlit shader unavailable.",
-                this
-            );
+                this);
             return;
         }
 
         const int resolution = 64;
 
         Texture2D texture = new Texture2D(
-            resolution,
-            resolution,
-            TextureFormat.RGBA32,
-            false
-        );
+            resolution, resolution, TextureFormat.RGBA32, false);
 
         texture.name = "Monster Soft Smoke";
         texture.wrapMode = TextureWrapMode.Clamp;
@@ -424,18 +421,10 @@ public class Monster : MonoBehaviour
             {
                 float px = (x + 0.5f) / resolution * 2f - 1f;
                 float py = (y + 0.5f) / resolution * 2f - 1f;
+                float radial = Mathf.Clamp01(1f - px * px - py * py);
+                float noise = Mathf.PerlinNoise(x * 0.11f, y * 0.11f);
 
-                float radial = Mathf.Clamp01(
-                    1f - px * px - py * py
-                );
-
-                float noise = Mathf.PerlinNoise(
-                    x * 0.11f,
-                    y * 0.11f
-                );
-
-                float alpha =
-                    radial * radial *
+                float alpha = radial * radial *
                     Mathf.Lerp(0.4f, 1f, noise);
 
                 pixels[y * resolution + x] =
@@ -448,30 +437,18 @@ public class Monster : MonoBehaviour
 
         Material material = new Material(shader);
         material.name = "Monster Smoke Material";
-
         material.SetTexture("_BaseMap", texture);
         material.SetColor("_BaseColor", Color.white);
-
         material.SetFloat("_Surface", 1f);
         material.SetFloat("_Blend", 0f);
         material.SetFloat("_ZWrite", 0f);
         material.SetFloat("_Cull", (float)CullMode.Off);
-
-        material.SetFloat(
-            "_SrcBlend",
-            (float)BlendMode.SrcAlpha
-        );
-
-        material.SetFloat(
-            "_DstBlend",
-            (float)BlendMode.OneMinusSrcAlpha
-        );
-
+        material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+        material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
         material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         material.DisableKeyword("_ALPHATEST_ON");
         material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
         material.DisableKeyword("_ALPHAMODULATE_ON");
-
         material.SetOverrideTag("RenderType", "Transparent");
         material.renderQueue = (int)RenderQueue.Transparent;
 
@@ -480,52 +457,32 @@ public class Monster : MonoBehaviour
 
         effect.transform.position = bounds.center;
 
-        ParticleSystem particles =
-            effect.AddComponent<ParticleSystem>();
+        ParticleSystem particles = effect.AddComponent<ParticleSystem>();
 
         particles.Stop(
-            true,
-            ParticleSystemStopBehavior.StopEmittingAndClear
-        );
+            true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
         float bodyHeight = Mathf.Max(0.5f, bounds.size.y);
-
-        float minimumLifetime =
-            Mathf.Max(0.2f, smokeMinimumLifetime);
-
-        float maximumLifetime =
-            Mathf.Max(minimumLifetime, smokeMaximumLifetime);
+        float minLife = Mathf.Max(0.2f, smokeMinimumLifetime);
+        float maxLife = Mathf.Max(minLife, smokeMaximumLifetime);
+        int count = Mathf.Clamp(smokeParticleCount, 20, 250);
 
         var main = particles.main;
         main.loop = false;
         main.playOnAwake = false;
         main.duration = 0.2f;
-
-        main.startLifetime =
-            new ParticleSystem.MinMaxCurve(
-                minimumLifetime,
-                maximumLifetime
-            );
-
-        main.startSpeed =
-            new ParticleSystem.MinMaxCurve(0.08f, 0.3f);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(minLife, maxLife);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.08f, 0.3f);
 
         main.startSize = new ParticleSystem.MinMaxCurve(
-            bodyHeight * 0.25f,
-            bodyHeight * 0.55f
-        );
+            bodyHeight * 0.25f, bodyHeight * 0.55f);
 
         main.startRotation =
-            new ParticleSystem.MinMaxCurve(
-                0f,
-                Mathf.PI * 2f
-            );
+            new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
 
         main.startColor = smokeColor;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.useUnscaledTime = true;
-
-        int count = Mathf.Clamp(smokeParticleCount, 20, 250);
         main.maxParticles = count + 10;
 
         var emission = particles.emission;
@@ -537,23 +494,14 @@ public class Monster : MonoBehaviour
         var velocity = particles.velocityOverLifetime;
         velocity.enabled = true;
         velocity.space = ParticleSystemSimulationSpace.World;
+        velocity.x = new ParticleSystem.MinMaxCurve(-0.12f, 0.12f);
+        velocity.y = new ParticleSystem.MinMaxCurve(0.15f, 0.4f);
+        velocity.z = new ParticleSystem.MinMaxCurve(-0.12f, 0.12f);
 
-        velocity.x =
-            new ParticleSystem.MinMaxCurve(-0.12f, 0.12f);
-
-        velocity.y =
-            new ParticleSystem.MinMaxCurve(0.15f, 0.4f);
-
-        velocity.z =
-            new ParticleSystem.MinMaxCurve(-0.12f, 0.12f);
-
-        var sizeOverLife = particles.sizeOverLifetime;
-        sizeOverLife.enabled = true;
-
-        sizeOverLife.size = new ParticleSystem.MinMaxCurve(
-            1f,
-            AnimationCurve.Linear(0f, 0.65f, 1f, 1.6f)
-        );
+        var size = particles.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(
+            1f, AnimationCurve.Linear(0f, 0.65f, 1f, 1.6f));
 
         Gradient fade = new Gradient();
 
@@ -569,31 +517,22 @@ public class Monster : MonoBehaviour
                 new GradientAlphaKey(1f, 0.1f),
                 new GradientAlphaKey(0.8f, 0.45f),
                 new GradientAlphaKey(0f, 1f)
-            }
-        );
+            });
 
-        var colorOverLife = particles.colorOverLifetime;
-        colorOverLife.enabled = true;
+        var color = particles.colorOverLifetime;
+        color.enabled = true;
+        color.color = new ParticleSystem.MinMaxGradient(fade);
 
-        colorOverLife.color =
-            new ParticleSystem.MinMaxGradient(fade);
-
-        ParticleSystemRenderer particleRenderer =
+        ParticleSystemRenderer renderer =
             particles.GetComponent<ParticleSystemRenderer>();
 
-        particleRenderer.sharedMaterial = material;
-        particleRenderer.renderMode = ParticleSystemRenderMode.Billboard;
-        particleRenderer.shadowCastingMode = ShadowCastingMode.Off;
-        particleRenderer.receiveShadows = false;
+        renderer.sharedMaterial = material;
+        renderer.renderMode = ParticleSystemRenderMode.Billboard;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
 
-        MonsterSmokeLifetime cleanup =
-            effect.AddComponent<MonsterSmokeLifetime>();
-
-        cleanup.Initialize(
-            material,
-            texture,
-            maximumLifetime + 1f
-        );
+        effect.AddComponent<MonsterSmokeLifetime>()
+            .Initialize(material, texture, maxLife + 1f);
 
         particles.Play();
 
@@ -605,15 +544,20 @@ public class Monster : MonoBehaviour
             particle.position = bounds.center + new Vector3(
                 Random.Range(-bounds.extents.x, bounds.extents.x),
                 Random.Range(-bounds.extents.y, bounds.extents.y),
-                Random.Range(-bounds.extents.z, bounds.extents.z)
-            );
+                Random.Range(-bounds.extents.z, bounds.extents.z));
 
             particles.Emit(particle, 1);
         }
     }
+
+    private void OnDestroy()
+    {
+        if (effects != null)
+            Destroy(effects.gameObject);
+    }
 }
 
-// Keep this class in Monster.cs only.
+// Keep this class here only; do not create another copy.
 public class MonsterSmokeLifetime : MonoBehaviour
 {
     private Material smokeMaterial;
@@ -621,9 +565,7 @@ public class MonsterSmokeLifetime : MonoBehaviour
     private float remaining = 6f;
 
     public void Initialize(
-        Material material,
-        Texture2D texture,
-        float lifetime = 6f)
+        Material material, Texture2D texture, float lifetime = 6f)
     {
         smokeMaterial = material;
         smokeTexture = texture;
