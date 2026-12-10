@@ -109,11 +109,11 @@ The environment uses interior assets, furniture, horror props, interactive objec
 
 The final submission must add evidence for the remaining graphics requirements:
 
-- **Lighting screenshot:** **[add final Game/Scene view]**
-- **Materials/shader evidence:** **[add screenshot/path]**
-- **Camera evidence:** **[add screenshot/path]**
-- **Post-processing settings/evidence:** **[add screenshot/path]**
-- **Final exit/monster defeat evidence:** **[add screenshot or explain remaining issue]**
+- **Lighting screenshot:** there are down
+- **Materials/shader evidence:** there are down
+- **Camera evidence:** there are down
+- **Post-processing settings/evidence:** there are down
+- **Final exit/monster defeat evidence:** there are down
 
 ## 6. Audio production pass
 
